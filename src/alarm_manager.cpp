@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "alarm_manager.h"
 #include "horn_controller.h"
+#include "motor_commands.h"
 
 static bool alarmWindowActive = false;
 static bool cooldownActive = false;
@@ -67,7 +68,7 @@ void updateAlarm(bool theftOrAccident, bool findMotor)
 
             hornState = false;
             setHorn(false);
-
+            setIgnition(false);
             Serial.println("Alarm Ended → Cooldown");
             return;
         }
