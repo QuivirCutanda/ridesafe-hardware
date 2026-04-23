@@ -16,6 +16,7 @@
   #include "motor_commands.h"
   #include "emergency_contacts.h"
   #include "bluetooth_commands.h"
+  #include "motor_commands.h"
 
   LTEManager lte;
   static unsigned long lastLteReconnectAttemptMs = 0;
@@ -34,6 +35,9 @@
 
   const unsigned long CRASH_CONFIRM_TIME = 1500;
   static bool crashSMSSent = false;
+
+  const bool parkAlarmEnabled = false;
+  static bool prevTheftOrAccident = false;
 
   void setup()
   {
@@ -88,7 +92,7 @@
       if (millis() - lastLteReconnectAttemptMs >= LTE_RECONNECT_INTERVAL_MS)
       {
         lastLteReconnectAttemptMs = millis();
-        Serial.println("⚠ LTE Disconnected! Reconnecting...");
+        Serial.println("LTE Disconnected! Reconnecting...");
 
         if (lte.connect())
         {
@@ -122,9 +126,8 @@
     }
     else
     {
-      Serial.println("⚠ No GPS Fix Yet");
+      Serial.println("No GPS Fix Yet");
     }
-
 
     float angle = getTiltAngleDeg();
     float impactForce = getImpactForce();
@@ -190,8 +193,13 @@
     bool theftDetected = isTheftDetected();
     float movementDistance = getMovementDistance();
     bool findMotor = getFindMotorCommand();
+    bool ignationState = getIgnitionState();
 
-    updateAlarm(theftDetected || accident, findMotor);
+    bool currentTheftOrAccident = theftDetected || accident;
+    bool triggerAlarm = currentTheftOrAccident && !prevTheftOrAccident;
+    updateAlarm(triggerAlarm, findMotor);
+    prevTheftOrAccident = currentTheftOrAccident;
+
     float batteryVoltage = getBatteryVoltage();
     float batteryPercent = getBatteryPercentage();
 
@@ -295,7 +303,7 @@
       }
       else
       {
-        Serial.println("⚠ NO GPS → saving default location");
+        Serial.println("NO GPS → saving default location");
         updateParkStatus(parkUpdateValue, "0.0", "0.0");
       }
 
